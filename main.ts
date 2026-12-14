@@ -35,8 +35,28 @@ function validate(data: unknown): string[] {
   return posts as string[];
 }
 
+function summarizePosts(posts: string[]): string {
+  const ids = posts.map((post) => post.split("/").pop() ?? "");
+  const numeric = ids.map((id) => BigInt(id));
+  const sorted = [...numeric].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const chronological = numeric.every((id, index) => id === sorted[index]);
+  const span = sorted.length > 1 ? sorted[sorted.length - 1] - sorted[0] : 0n;
+  const lines = [
+    `entry posts: ${posts.length}`,
+    `first status id: ${sorted[0].toString()}`,
+    `last status id: ${sorted[sorted.length - 1].toString()}`,
+    `id span: ${span.toString()}`,
+    `listed chronologically: ${chronological ? "yes" : "no"}`,
+  ];
+  for (const [index, post] of posts.entries()) {
+    lines.push(`post ${index + 1}: ${post}`);
+  }
+  return lines.join("\n");
+}
+
 const posts = validate(JSON.parse(raw));
 const account = posts[0].split("/")[3];
 mkdirSync(outputDir, { recursive: true });
 copyFileSync(source, join(outputDir, "POSTS.json"));
 console.log(`POSTS.json copied to output (${posts.length} posts by @${account})`);
+console.log(summarizePosts(posts));
